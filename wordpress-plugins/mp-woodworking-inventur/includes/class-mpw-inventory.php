@@ -6,7 +6,7 @@
  * Abhakliste) und speichert die Haken in WordPress, damit sie auf jedem
  * Gerät und für jede berechtigte Person gleich sind.
  *
- * @package MPWoodworkingCore
+ * @package MPWoodworkingInventur
  */
 
 declare( strict_types=1 );
@@ -45,8 +45,8 @@ final class MPW_Inventory {
 	 */
 	public static function register_page(): void {
 		add_menu_page(
-			__( 'Inventur Dezember', 'mpwoodworking-core' ),
-			__( 'Inventur', 'mpwoodworking-core' ),
+			__( 'Inventur Dezember', 'mp-woodworking-inventur' ),
+			__( 'Inventur', 'mp-woodworking-inventur' ),
 			self::capability(),
 			self::PAGE_SLUG,
 			array( self::class, 'render_page' ),
@@ -72,9 +72,9 @@ final class MPW_Inventory {
 			return;
 		}
 
-		$base = plugin_dir_url( MPW_CORE_FILE ) . 'assets/';
+		$base = plugin_dir_url( MPW_INV_FILE ) . 'assets/';
 
-		wp_enqueue_style( 'mpw-inventur', $base . 'css/inventur.css', array(), MPW_CORE_VERSION );
+		wp_enqueue_style( 'mpw-inventur', $base . 'css/inventur.css', array(), MPW_INV_VERSION );
 		wp_add_inline_style(
 			'mpw-inventur',
 			sprintf(
@@ -83,7 +83,7 @@ final class MPW_Inventory {
 			)
 		);
 
-		wp_enqueue_script( 'mpw-inventur', $base . 'js/inventur.js', array(), MPW_CORE_VERSION, true );
+		wp_enqueue_script( 'mpw-inventur', $base . 'js/inventur.js', array(), MPW_INV_VERSION, true );
 		wp_localize_script(
 			'mpw-inventur',
 			'mpwInventur',
@@ -91,8 +91,8 @@ final class MPW_Inventory {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( self::NONCE_ACTION ),
 				'checked' => self::checked_ids(),
-				'error'   => __( 'Speichern fehlgeschlagen – bitte Seite neu laden.', 'mpwoodworking-core' ),
-				'confirm' => __( 'Alle Haken entfernen?', 'mpwoodworking-core' ),
+				'error'   => __( 'Speichern fehlgeschlagen – bitte Seite neu laden.', 'mp-woodworking-inventur' ),
+				'confirm' => __( 'Alle Haken entfernen?', 'mp-woodworking-inventur' ),
 			)
 		);
 	}
@@ -115,19 +115,19 @@ final class MPW_Inventory {
 	 */
 	public static function render_page(): void {
 		if ( ! current_user_can( self::capability() ) ) {
-			wp_die( esc_html__( 'Keine Berechtigung.', 'mpwoodworking-core' ) );
+			wp_die( esc_html__( 'Keine Berechtigung.', 'mp-woodworking-inventur' ) );
 		}
 
 		$markup = self::markup();
 		if ( '' === $markup ) {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'Die Inventur-Vorlage fehlt.', 'mpwoodworking-core' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'Die Inventur-Vorlage fehlt.', 'mp-woodworking-inventur' ) . '</p></div>';
 			return;
 		}
 
 		echo '<div class="mpw-inv">';
 		// Statische Vorlage aus dem Plugin; die Bildbasis wird escaped eingesetzt.
 		echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<small>' . esc_html__( 'Haken = Teil ist noch da. Mögliche Doppelte: Nr. 22 (Schale mit Astloch) sieht aus wie Nr. 32, Sammelpositionen (ca. X Stk.) bitte nachzählen. Teller-Fotos der ersten Runde können einzelne Schalen der zweiten Runde doppelt zeigen. Die Haken werden in WordPress gespeichert und sind auf jedem Gerät gleich.', 'mpwoodworking-core' ) . '</small>';
+		echo '<small>' . esc_html__( 'Haken = Teil ist noch da. Mögliche Doppelte: Nr. 22 (Schale mit Astloch) sieht aus wie Nr. 32, Sammelpositionen (ca. X Stk.) bitte nachzählen. Teller-Fotos der ersten Runde können einzelne Schalen der zweiten Runde doppelt zeigen. Die Haken werden in WordPress gespeichert und sind auf jedem Gerät gleich.', 'mp-woodworking-inventur' ) . '</small>';
 		echo '</main></div>';
 	}
 
@@ -135,12 +135,12 @@ final class MPW_Inventory {
 	 * Liest die Vorlage und setzt den Bildpfad ein.
 	 */
 	private static function markup(): string {
-		$file = MPW_CORE_DIR . 'templates/inventur.html';
+		$file = MPW_INV_DIR . 'templates/inventur.html';
 		if ( ! is_readable( $file ) ) {
 			return '';
 		}
 		$html = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$img  = untrailingslashit( plugin_dir_url( MPW_CORE_FILE ) . 'assets/inventur' );
+		$img  = untrailingslashit( plugin_dir_url( MPW_INV_FILE ) . 'assets/inventur' );
 
 		return str_replace( '{{IMG}}', esc_url( $img ), $html );
 	}
@@ -222,7 +222,7 @@ final class MPW_Inventory {
 		}
 		wp_add_dashboard_widget(
 			'mpw_inventur_widget',
-			__( 'Inventur Dezember', 'mpwoodworking-core' ),
+			__( 'Inventur Dezember', 'mp-woodworking-inventur' ),
 			array( self::class, 'render_dashboard_widget' )
 		);
 	}
@@ -236,9 +236,9 @@ final class MPW_Inventory {
 
 		printf(
 			'<p style="font-size:16px;margin:0 0 12px"><strong>%1$s</strong></p><p style="margin:0"><a class="button button-primary" href="%2$s">%3$s</a></p>',
-			esc_html( sprintf( /* translators: 1: abgehakt, 2: gesamt */ __( '%1$d von %2$d noch da', 'mpwoodworking-core' ), $done, $total ) ),
+			esc_html( sprintf( /* translators: 1: abgehakt, 2: gesamt */ __( '%1$d von %2$d noch da', 'mp-woodworking-inventur' ), $done, $total ) ),
 			esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ),
-			esc_html__( 'Inventur öffnen', 'mpwoodworking-core' )
+			esc_html__( 'Inventur öffnen', 'mp-woodworking-inventur' )
 		);
 	}
 }
