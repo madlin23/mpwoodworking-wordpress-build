@@ -1,0 +1,42 @@
+/* Inventur Dezember – Dashboard-Seite. Optik 1:1 aus der Inventur-Vorlage, auf .mpw-inv begrenzt. */
+.mpw-inv{color-scheme:light dark;--bg:light-dark(#fbf7f2,#17120e);--ink:light-dark(#241a12,#f2e9df);--card:light-dark(#fff,#221a14);--red:#b3202a;--ok:#1f8a4c;--mute:light-dark(#6b5a4c,#b9a796)}
+body.mpw-inv-screen,body.mpw-inv-screen #wpwrap,body.mpw-inv-screen #wpcontent,body.mpw-inv-screen #wpbody-content{background:light-dark(#fbf7f2,#17120e);color-scheme:light dark}
+body.mpw-inv-screen #wpcontent{padding-left:0}
+body.mpw-inv-screen #wpbody-content{padding-bottom:0}
+body.mpw-inv-screen #wpfooter{display:none}
+
+.mpw-inv,.mpw-inv *{box-sizing:border-box;min-width:0}
+.mpw-inv{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;min-height:calc(100vh - 32px)}
+.mpw-inv header{background:var(--red);color:#fff;padding:20px max(5vw,16px);position:sticky;top:32px;z-index:2;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+@media screen and (max-width:782px){.mpw-inv header{top:46px}}
+@media screen and (max-width:600px){.mpw-inv header{top:0}}
+.mpw-inv h1{margin:0;padding:0;color:inherit;line-height:1.2;font-size:clamp(24px,4vw,36px);font-weight:800;flex:1 1 240px;font-family:inherit}
+.mpw-inv #tot{font-size:18px}
+.mpw-inv button{font:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#fff;color:var(--red);font-weight:800;cursor:pointer}
+.mpw-inv main{max-width:1240px;margin:auto;padding:8px max(4vw,12px) 48px}
+.mpw-inv section{background:var(--card);border-radius:14px;padding:16px;margin-top:20px}
+.mpw-inv h2{margin:0 0 12px;padding:0;font-size:22px;line-height:1.3;font-weight:800;color:inherit;font-family:inherit}
+.mpw-inv h3{margin:0 0 8px;font-size:17px;line-height:1.3;font-weight:800;color:inherit;font-family:inherit}
+.mpw-inv .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:20px}
+@media(max-width:700px){.mpw-inv .row{grid-template-columns:1fr}}
+.mpw-inv .ph{position:relative}
+.mpw-inv .ph img{width:100%;height:auto;display:block;border-radius:10px}
+.mpw-inv .ph svg{position:absolute;inset:0;width:100%;height:100%}
+.mpw-inv .mk{cursor:pointer}
+.mpw-inv .mk circle{fill:var(--red);stroke:#fff;stroke-width:4}
+.mpw-inv .mk text{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central;font-family:Figtree,sans-serif}
+.mpw-inv .mk.on circle{fill:var(--ok)}
+.mpw-inv ol{list-style:none;margin:0;padding:0}
+.mpw-inv li{margin:0}
+.mpw-inv label{display:flex;gap:8px;align-items:center;min-height:42px;cursor:pointer;vertical-align:baseline;font-size:16px;color:inherit}
+.mpw-inv input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:22px;height:22px;min-width:22px;margin:0;padding:0;border:0;box-shadow:none;background:none;accent-color:var(--ok);flex:none;cursor:pointer}
+.mpw-inv input[type=checkbox]::before,.mpw-inv input[type=checkbox]:checked::before{content:none;display:none}
+.mpw-inv input[type=checkbox]:focus{box-shadow:none;outline:2px solid var(--ok);outline-offset:2px}
+.mpw-inv b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:13px;background:var(--red);color:#fff;font-size:13px;font-weight:700;flex:none}
+.mpw-inv .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.mpw-inv .card{flex-direction:column;align-items:stretch;gap:6px}
+.mpw-inv .card img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:3px solid transparent}
+.mpw-inv .card.on img{border-color:var(--ok)}
+.mpw-inv .card span{display:flex;gap:6px;align-items:center;font-size:14px}
+.mpw-inv small{display:block;margin-top:24px;color:var(--mute);font-size:13px}
+.mpw-inv .mpw-inv-err{background:#fff;color:var(--red);border-radius:8px;padding:6px 12px;font-weight:800;font-size:14px}
