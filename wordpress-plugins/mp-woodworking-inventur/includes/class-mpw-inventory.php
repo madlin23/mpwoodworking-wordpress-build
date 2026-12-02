@@ -22,6 +22,13 @@ final class MPW_Inventory {
 	private const MAX_ID       = 999;
 
 	/**
+	 * Hook-Suffixe der eigenen Admin-Seiten.
+	 *
+	 * @var string[]
+	 */
+	private static array $hooks = array();
+
+	/**
 	 * Registriert Admin-Hooks.
 	 */
 	public static function init(): void {
@@ -36,7 +43,7 @@ final class MPW_Inventory {
 	/**
 	 * Recht, das für Ansicht und Änderungen nötig ist (Shop-Manager oder Admin).
 	 */
-	private static function capability(): string {
+	public static function capability(): string {
 		return current_user_can( 'manage_woocommerce' ) ? 'manage_woocommerce' : 'manage_options';
 	}
 
@@ -44,7 +51,7 @@ final class MPW_Inventory {
 	 * Fügt den Menüpunkt „Inventur“ hinzu.
 	 */
 	public static function register_page(): void {
-		add_menu_page(
+		self::$hooks[] = (string) add_menu_page(
 			__( 'Inventur Dezember', 'mp-woodworking-inventur' ),
 			__( 'Inventur', 'mp-woodworking-inventur' ),
 			self::capability(),
@@ -53,13 +60,36 @@ final class MPW_Inventory {
 			'dashicons-clipboard',
 			3
 		);
+		self::$hooks[] = (string) add_submenu_page(
+			self::PAGE_SLUG,
+			__( 'Inventur Dezember', 'mp-woodworking-inventur' ),
+			__( 'Inventur', 'mp-woodworking-inventur' ),
+			self::capability(),
+			self::PAGE_SLUG,
+			array( self::class, 'render_page' )
+		);
+		self::$hooks[] = (string) add_submenu_page(
+			self::PAGE_SLUG,
+			__( 'Shop-Abgleich', 'mp-woodworking-inventur' ),
+			__( 'Shop-Abgleich', 'mp-woodworking-inventur' ),
+			self::capability(),
+			MPW_Inventory_Shop::PAGE_SLUG,
+			array( MPW_Inventory_Shop::class, 'render_page' )
+		);
+	}
+
+	/**
+	 * URL der Inventur-Seite.
+	 */
+	public static function page_url(): string {
+		return admin_url( 'admin.php?page=' . self::PAGE_SLUG );
 	}
 
 	/**
 	 * Prüft, ob gerade die Inventur-Seite angezeigt wird.
 	 */
 	private static function is_inventory_screen( string $hook_suffix ): bool {
-		return 'toplevel_page_' . self::PAGE_SLUG === $hook_suffix;
+		return in_array( $hook_suffix, array_filter( self::$hooks ), true );
 	}
 
 	/**
@@ -91,6 +121,14 @@ final class MPW_Inventory {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( self::NONCE_ACTION ),
 				'checked' => self::checked_ids(),
+				'shop'    => self::item_shop_states(),
+				'shopLabels' => array(
+					'publish' => __( 'Im Shop', 'mp-woodworking-inventur' ),
+					'pending' => __( 'Shop: ausstehend', 'mp-woodworking-inventur' ),
+					'future'  => __( 'Shop: geplant', 'mp-woodworking-inventur' ),
+					'private' => __( 'Shop: privat', 'mp-woodworking-inventur' ),
+					'draft'   => __( 'Shop: Entwurf', 'mp-woodworking-inventur' ),
+				),
 				'error'   => __( 'Speichern fehlgeschlagen – bitte Seite neu laden.', 'mp-woodworking-inventur' ),
 				'confirm' => __( 'Alle Haken entfernen?', 'mp-woodworking-inventur' ),
 			)
@@ -126,6 +164,14 @@ final class MPW_Inventory {
 
 		echo '<div class="mpw-inv">';
 		// Statische Vorlage aus dem Plugin; die Bildbasis wird escaped eingesetzt.
+		$buttons = sprintf(
+			'<a class="btn" href="%1$s">%2$s</a><a class="btn" href="%3$s">%4$s</a><button id="rs"',
+			esc_url( admin_url( 'admin.php?page=' . MPW_Inventory_Shop::PAGE_SLUG ) ),
+			esc_html__( 'Shop-Abgleich', 'mp-woodworking-inventur' ),
+			esc_url( MPW_Inventory_Shop::export_url() ),
+			esc_html__( 'Excel', 'mp-woodworking-inventur' )
+		);
+		$markup  = str_replace( '<button id="rs"', $buttons, $markup );
 		echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<small>' . esc_html__( 'Haken = Teil ist noch da. Mögliche Doppelte: Nr. 22 (Schale mit Astloch) sieht aus wie Nr. 32, Sammelpositionen (ca. X Stk.) bitte nachzählen. Teller-Fotos der ersten Runde können einzelne Schalen der zweiten Runde doppelt zeigen. Die Haken werden in WordPress gespeichert und sind auf jedem Gerät gleich.', 'mp-woodworking-inventur' ) . '</small>';
 		echo '</main></div>';
@@ -158,7 +204,7 @@ final class MPW_Inventory {
 	 *
 	 * @return int[]
 	 */
-	private static function checked_ids(): array {
+	public static function checked_ids(): array {
 		$ids = get_option( self::OPTION, array() );
 		if ( ! is_array( $ids ) ) {
 			return array();
@@ -169,9 +215,31 @@ final class MPW_Inventory {
 	}
 
 	/**
+	 * Shop-Status je Inventur-Nr. für die Kennzeichnung in der Liste.
+	 *
+	 * @return array<int, string> Nr. => Status-Slug (bester Status bei mehreren Produkten).
+	 */
+	private static function item_shop_states(): array {
+		$rank   = array( 'publish' => 0, 'pending' => 1, 'future' => 2, 'private' => 3, 'draft' => 4 );
+		$states = array();
+		foreach ( MPW_Inventory_Shop::item_products() as $id => $product_ids ) {
+			foreach ( $product_ids as $product_id ) {
+				$status = (string) get_post_status( $product_id );
+				if ( ! isset( $rank[ $status ] ) ) {
+					continue;
+				}
+				if ( ! isset( $states[ $id ] ) || $rank[ $status ] < $rank[ $states[ $id ] ] ) {
+					$states[ $id ] = $status;
+				}
+			}
+		}
+		return $states;
+	}
+
+	/**
 	 * Prüft Nonce und Rechte für AJAX-Anfragen.
 	 */
-	private static function verify_request(): void {
+	public static function verify_request(): void {
 		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 		if ( ! current_user_can( self::capability() ) ) {
 			wp_send_json_error( null, 403 );
